@@ -1229,10 +1229,6 @@ class AccountsController < ApplicationController
         end
       end
 
-      param_settings = params.dig(:account, :settings)
-      microsoft_sync_settings = param_settings&.permit(*MicrosoftSync::SettingsValidator::SYNC_SETTINGS)
-      MicrosoftSync::SettingsValidator.new(microsoft_sync_settings, @account).validate_and_save
-
       # quotas (:manage_account_quotas)
       quota_settings = account_params.slice(:default_storage_quota_mb,
                                             :default_user_storage_quota_mb,
@@ -1634,31 +1630,6 @@ class AccountsController < ApplicationController
     end
   end
 
-  def reports_tab
-    if authorized_action(@account, @current_user, :read_reports)
-      @available_reports = AccountReport.available_reports
-      @root_account = @account.root_account
-      @last_complete_reports = AccountReport.last_complete_reports(account: @account)
-      @last_reports = AccountReport.last_reports(account: @account)
-      render layout: false
-    end
-  end
-
-  def reports
-    raise ActiveRecord::RecordNotFound unless @account.root_account.feature_enabled?(:new_account_reports_ui)
-
-    if authorized_action(@account, @current_user, :read_reports)
-      add_crumb t("Reports")
-      @page_title = join_title(t("Reports"), @account.name)
-      set_active_tab "account_reports"
-      @current_user.add_to_visited_tabs("account_reports")
-      css_bundle :reports
-      page_has_instui_topnav
-
-      render html: '<div id="reports_mount_point"></div>'.html_safe, layout: true
-    end
-  end
-
   def acceptable_use_policy
     GuardRail.activate(:secondary) do
       TermsOfService.ensure_terms_for_account(@domain_root_account)
@@ -1743,9 +1714,9 @@ class AccountsController < ApplicationController
                  settings_locked: @account.csp_locked?,
                },
                MICROSOFT_SYNC: {
-                 CLIENT_ID: MicrosoftSync::LoginService.client_id,
-                 REDIRECT_URI: MicrosoftSync::LoginService::REDIRECT_URI,
-                 BASE_URL: MicrosoftSync::LoginService::BASE_URL
+                 CLIENT_ID: nil,
+                 REDIRECT_URI: nil,
+                 BASE_URL: nil
                },
                COURSE_CREATION_SETTINGS: course_creation_settings,
                EMOJI_DENY_LIST: @account.root_account.settings[:emoji_deny_list],
@@ -1973,25 +1944,6 @@ class AccountsController < ApplicationController
     user.update_account_associations
     user.clear_caches
     render json: user_json(user, @current_user, session, [], @account)
-  end
-
-  def eportfolio_moderation
-    if authorized_action(@account, @current_user, :moderate_user_content)
-
-      @page_title = t("Eportfolio Moderation")
-      add_crumb @page_title
-      page_has_instui_topnav
-
-      spam_status_order = "CASE spam_status WHEN 'flagged_as_possible_spam' THEN 0 WHEN 'marked_as_spam' THEN 1 WHEN 'marked_as_safe' THEN 2 ELSE 3 END"
-      @eportfolios = Eportfolio.active.preload(:user)
-                               .joins(:user)
-                               .joins("JOIN #{UserAccountAssociation.quoted_table_name} ON eportfolios.user_id = user_account_associations.user_id AND user_account_associations.account_id = #{@account.id}")
-                               .where(spam_status: %w[flagged_as_possible_spam marked_as_spam marked_as_safe])
-                               .where(Eportfolio.where("user_id = users.id").where(spam_status: ["flagged_as_possible_spam", "marked_as_spam"]).arel.exists)
-                               .merge(User.active)
-                               .order(Arel.sql(spam_status_order), Arel.sql("eportfolios.public DESC NULLS LAST"), updated_at: :desc)
-                               .paginate(per_page: EPORTFOLIO_MODERATION_PER_PAGE, page: params[:page])
-    end
   end
 
   def turnitin_confirmation

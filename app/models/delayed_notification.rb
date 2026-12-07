@@ -40,8 +40,7 @@ class DelayedNotification < ApplicationRecord
                   :course,
                   :enrollment,
                   :wiki_page,
-                  :group_membership,
-                  :web_conference],
+                  :group_membership],
              polymorphic_prefix: true,
              exhaustive: false
   include NotificationPreloader

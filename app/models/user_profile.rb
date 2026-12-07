@@ -96,7 +96,6 @@ class UserProfile < ApplicationRecord
             new_tab
           end
         insert_profile_tab(tabs, user, opts)
-        insert_eportfolios_tab(tabs, user, opts)
         insert_content_shares_tab(tabs, user, opts)
         insert_lti_tool_tabs(tabs, user, opts) if user && opts[:root_account]
         tabs = tabs.slice(0, 2) if user&.fake_student?

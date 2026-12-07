@@ -58,8 +58,8 @@ module EnrollmentTypes
     ENROLLMENT_TYPE_DEFINITIONS
   end
 
-  def self.labels(context = nil)
-    label_overrides = CanvasCareer::LabelOverrides.enrollment_type_overrides(context)
+  def self.labels(_context = nil)
+    label_overrides = {}
 
     ENROLLMENT_TYPES.map do |type|
       enrollment_def = ENROLLMENT_TYPE_DEFINITIONS[type]

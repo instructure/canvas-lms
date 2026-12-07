@@ -85,7 +85,6 @@ class User < ApplicationRecord
 
   has_many :enrollments, dependent: :destroy
   has_many :course_paces, dependent: :destroy
-  has_many :course_reports, dependent: :destroy
 
   has_many :not_ended_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted', 'inactive')") }, class_name: "Enrollment", multishard: true
   has_many :not_removed_enrollments, -> { where.not(workflow_state: %w[rejected deleted inactive]) }, class_name: "Enrollment", multishard: true
@@ -182,7 +181,6 @@ class User < ApplicationRecord
   has_many :submissions_folders, -> { where.not(folders: { submission_context_code: nil }) }, as: :context, inverse_of: :context, class_name: "Folder"
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order(:name) }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :calendar_events, -> { preload(:parent_event) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :eportfolios, dependent: :destroy
   has_many :quiz_submissions, dependent: :destroy, class_name: "Quizzes::QuizSubmission"
   has_many :dashboard_messages, -> { where(to: "dashboard", workflow_state: "dashboard").order(created_at: :desc) }, class_name: "Message", dependent: :destroy
   has_many :user_services, -> { order(:created_at) }, dependent: :destroy
@@ -198,15 +196,12 @@ class User < ApplicationRecord
   has_many :collaborations, -> { preload(:user, :collaborators) }, through: :collaborators
   has_many :assigned_submission_assessments, -> { preload(:user, submission: :assignment) }, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
   has_many :assigned_assessments, class_name: "AssessmentRequest", foreign_key: "assessor_id", inverse_of: :assessor
-  has_many :web_conference_participants
-  has_many :web_conferences, through: :web_conference_participants
   has_many :account_users
   has_many :media_objects, as: :context, inverse_of: :context
   has_many :user_generated_media_objects, class_name: "MediaObject"
   has_many :content_shares, dependent: :destroy
   has_many :received_content_shares
   has_many :sent_content_shares
-  has_many :account_reports, inverse_of: :user
   has_many :stream_item_instances, dependent: :delete_all
   has_many :all_conversations, -> { preload(:conversation) }, class_name: "ConversationParticipant"
   has_many :conversation_batches, -> { preload(:root_conversation_message) }
@@ -285,7 +280,6 @@ class User < ApplicationRecord
   has_many :lti_asset_processor_eula_acceptances, class_name: "Lti::AssetProcessorEulaAcceptance", inverse_of: :user, dependent: :destroy
 
   has_many :comment_bank_items, -> { where("workflow_state<>'deleted'") }, multishard: true
-  has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :user
 
   has_many :gradebook_filters, inverse_of: :user, dependent: :destroy
   has_many :quiz_migration_alerts, dependent: :destroy
@@ -1254,7 +1248,6 @@ class User < ApplicationRecord
     end
 
     if was_saved
-      eportfolios.active.in_batches.destroy_all
       gradebook_filters.in_batches.destroy_all
       true
     end
@@ -1283,9 +1276,6 @@ class User < ApplicationRecord
         account_users = self.account_users.active.shard(self)
         has_other_root_accounts = false
         group_memberships_scope = group_memberships.active.shard(self)
-
-        # eportfolios will only be in the users home shard
-        eportfolio_scope = eportfolios.active
       else
         # make sure to do things on the root account's shard. but note,
         # root_account.enrollments won't include the student view user's
@@ -1302,15 +1292,12 @@ class User < ApplicationRecord
                         self.account_users.shard(root_account).where(account_id: root_account.all_accounts).to_a
         has_other_root_accounts = associated_accounts.shard(self).where.not(accounts: { id: root_account }).exists?
         group_memberships_scope = group_memberships.active.shard(root_account.shard).joins(:group).where(groups: { root_account_id: root_account })
-
-        eportfolio_scope = eportfolios.active if shard == root_account.shard
       end
 
       delete_enrollments(enrollment_scope, updating_user:)
       group_memberships_scope.destroy_all
       user_observer_scope.destroy_all
       user_observee_scope.destroy_all
-      eportfolio_scope&.in_batches&.destroy_all
       pseudonym_scope.each(&:destroy)
       account_users.each do |account_user|
         account_user.current_user = updating_user
@@ -3297,11 +3284,7 @@ class User < ApplicationRecord
   end
 
   def eportfolios_enabled?
-    # For jobs/rails consoles/specs where domain root account is not set
-    return true unless Account.current_domain_root_account
-
-    associated_root_accounts.empty? ||
-      (associated_root_accounts.include?(Account.current_domain_root_account) && Account.current_domain_root_account.settings[:enable_eportfolios] != false)
+    false
   end
 
   def initiate_conversation(users, private = nil, options = {})

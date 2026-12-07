@@ -3,8 +3,9 @@
 #
 #   script/openlms/setup            # everything
 #   script/openlms/setup deps       # brew + gems + node packages only
+#   script/openlms/setup config     # render config files only
 #   script/openlms/setup db         # database + first admin only
-#   script/openlms/setup assets     # compile js/css only
+#   script/openlms/setup assets     # compile optimized js/css only
 #
 # Safe to re-run: every step checks whether it is already done.
 set -euo pipefail
@@ -22,7 +23,6 @@ setup_deps() {
   local missing=()
   for f in "${BREW_DEPS[@]}"; do brew list --versions "$f" >/dev/null 2>&1 || missing+=("$f"); done
   if [ ${#missing[@]} -gt 0 ]; then brew install "${missing[@]}"; fi
-  # postgres binaries (initdb/postgres) must be on PATH for script/openlms/run
   export PATH="$BREW_PREFIX/opt/postgresql@17/bin:$PATH"
 
   say "Ruby gems (vendor/bundle)"
@@ -40,7 +40,8 @@ setup_deps() {
 
 write_config() {
   say "Config files ($OPENLMS_HOME)"
-  mkdir -p "$OPENLMS_HOME"/{files,logs,redis}
+  mkdir -p "$OPENLMS_HOME"/{files,logs,redis} tmp
+  ln -sfn "$OPENLMS_HOME/files" tmp/openlms-files
   if [ ! -f "$OPENLMS_HOME/secrets.env" ]; then
     (
       umask 077
@@ -55,10 +56,9 @@ write_config() {
   fi
   cp config/openlms/*.yml config/
   # db:generate_security_key reads security.yml as plain YAML (no ERB), so render it.
-  ruby -rerb -e "print ERB.new(File.read(\"config/openlms/security.yml\")).result" >config/security.yml
-  for f in dynamic_settings vault vault_contents; do
-    [ -f "config/$f.yml" ] || cp "config/$f.yml.example" "config/$f.yml"
-  done
+  ruby -rerb -e 'print ERB.new(File.read("config/openlms/security.yml")).result' >config/security.yml
+  # Canvas::Vault file backend reads vault_contents.yml without ERB, so render it with local secrets.
+  ruby -rerb -e 'print ERB.new(File.read("config/openlms/vault_contents.yml")).result' >config/vault_contents.yml
 }
 
 wait_for_port() {
@@ -108,7 +108,7 @@ setup_db() {
   fi
   say "Desktop sign-in token"
   OPENLMS_USER_NAME="${OPENLMS_USER_NAME:-$(id -F 2>/dev/null || echo You)}" \
-  OPENLMS_LOCALE="${OPENLMS_LOCALE:-$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d ' ",')}" \
+  OPENLMS_LOCALE="${OPENLMS_LOCALE:-en}" \
     bundle exec rails runner script/openlms/ensure_tokens.rb
 }
 
@@ -116,7 +116,8 @@ setup_assets() {
   write_config
   start_backing_services # brand_configs:write reads the database
   trap stop_backing_services EXIT
-  say "Compiling JavaScript and CSS (first run: 10-30 minutes)"
+  say "Compiling optimized JavaScript and CSS (English-only, minified)"
+  USE_OPTIMIZED_JS=true SKIP_SOURCEMAPS=1 JS_BUILD_NO_FALLBACK=1 SASS_STYLE=compressed \
   COMPILE_ASSETS_NPM_INSTALL=0 COMPILE_ASSETS_API_DOCS=0 COMPILE_ASSETS_STYLEGUIDE=0 \
     bundle exec rake canvas:compile_assets
 }
@@ -130,8 +131,7 @@ case "$step" in
     setup_deps
     setup_db
     setup_assets
-    say "Done. Start everything with: script/openlms/start   (or open the desktop app)"
-    say "Login: ${OPENLMS_ADMIN_EMAIL:-you@openlms.local} / password in $OPENLMS_HOME/secrets.env"
+    say "Done. Open OpenLMS from your Dock (or install it with desktop/scripts/install-app.sh)."
     ;;
   *) echo "usage: script/openlms/setup [deps|config|db|assets|all]" >&2; exit 64 ;;
 esac

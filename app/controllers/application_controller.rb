@@ -283,8 +283,8 @@ class ApplicationController < ActionController::Base
           group_information:,
           DOMAIN_ROOT_ACCOUNT_ID: @domain_root_account&.global_id,
           DOMAIN_ROOT_ACCOUNT_UUID: @domain_root_account&.uuid,
-          CAREER_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).theme_url : nil,
-          CAREER_DARK_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).dark_theme_url : nil,
+          CAREER_THEME_URL: nil,
+          CAREER_DARK_THEME_URL: nil,
           k12: k12?,
           help_link_name:,
           help_link_icon:,
@@ -519,10 +519,7 @@ class ApplicationController < ActionController::Base
   # Determines whether the Canvas Career switch button should be displayed in the
   # global navigation header.
   def show_career_switch?
-    return false unless @current_user
-
-    resolver = CanvasCareer::ExperienceResolver.new(@current_user, @context, @domain_root_account, session)
-    resolver.available_apps.intersect?(CanvasCareer::Constants::CAREER_APPS)
+    false
   end
   helper_method :show_career_switch?
 
@@ -2772,7 +2769,7 @@ class ApplicationController < ActionController::Base
                                    elsif feature == :kaltura
                                      !!CanvasKaltura::ClientV3.config
                                    elsif feature == :web_conferences
-                                     !!WebConference.config
+                                     false
                                    elsif feature == :vericite
                                      Canvas::Plugin.find(:vericite).try(:enabled?)
                                    elsif feature == :lockdown_browser

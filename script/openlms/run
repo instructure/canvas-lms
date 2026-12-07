@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # OpenLMS: run one local service in the foreground.
 #
-#   script/openlms/run postgres|redis|web|jobs
+#   script/openlms/run postgres|redis|web|jobs [args...]
 #
-# The desktop app (desktop/) spawns each of these as a child process and
-# stops them when it quits. You can also run them by hand in separate
-# terminals, or all at once with script/openlms/start.
+# The desktop app (desktop/) spawns postgres, redis and web as child processes
+# and stops them (plus any on-demand job worker) when it quits.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=env.sh
 source script/openlms/env.sh
 
 service="${1:-}"
+shift || true
 PGDATA="$OPENLMS_HOME/postgres"
-mkdir -p "$OPENLMS_HOME/logs" "$OPENLMS_HOME/redis" "$OPENLMS_HOME/files"
+mkdir -p "$OPENLMS_HOME/logs" "$OPENLMS_HOME/redis" "$OPENLMS_HOME/files" tmp
+ln -sfn "$OPENLMS_HOME/files" tmp/openlms-files
 
 case "$service" in
   postgres)
@@ -22,23 +23,30 @@ case "$service" in
       initdb --pgdata="$PGDATA" --username="$OPENLMS_PG_USER" --auth=trust \
         --encoding=UTF8 --locale=C >/dev/null
     fi
-    # TCP on loopback only; no unix socket (avoids clashing with another Postgres).
+    # Loopback-only, tuned for a single-user local Mac app (no replication worker, lean buffers).
     exec postgres -D "$PGDATA" -p "$OPENLMS_PG_PORT" \
       -c listen_addresses=127.0.0.1 -c unix_socket_directories='' \
-      -c fsync=on -c max_connections=50
+      -c fsync=on -c max_connections=25 \
+      -c shared_buffers=32MB -c work_mem=4MB \
+      -c wal_level=minimal -c max_wal_senders=0 -c max_logical_replication_workers=0
     ;;
   redis)
+    # Pure in-memory LRU cache on loopback: zero disk RDB snapshots, capped at 64 MB.
     exec redis-server --port "$OPENLMS_REDIS_PORT" --bind 127.0.0.1 \
-      --dir "$OPENLMS_HOME/redis" --save 300 1 --appendonly no --protected-mode yes
+      --maxmemory 64mb --maxmemory-policy allkeys-lru \
+      --save "" --appendonly no --protected-mode yes
     ;;
   web)
+    export RUNNING_IN_RACK=1
+    export OPENLMS_ON_DEMAND_JOBS="${OPENLMS_ON_DEMAND_JOBS:-1}"
     exec bundle exec puma -C config/puma.rb -b "tcp://127.0.0.1:$OPENLMS_WEB_PORT"
     ;;
   jobs)
-    exec bundle exec script/delayed_job run
+    export RUNNING_AS_DAEMON=true
+    exec bundle exec rails runner script/openlms/worker.rb "$@"
     ;;
   *)
-    echo "usage: script/openlms/run postgres|redis|web|jobs" >&2
+    echo "usage: script/openlms/run postgres|redis|web|jobs [args...]" >&2
     exit 64
     ;;
 esac

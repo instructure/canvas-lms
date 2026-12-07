@@ -121,7 +121,7 @@ module SectionTabHelper
           elsif tab_is?(tab, "TAB_COLLABORATIONS_NEW")
             !new_collaborations_enabled
           elsif tab_is?(tab, "TAB_CONFERENCES")
-            !WebConference.config(context: @context)
+            true
           elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
             !new_quizzes_navigation_placements_enabled?(context)
           elsif tab_is?(tab, "TAB_PEOPLE")

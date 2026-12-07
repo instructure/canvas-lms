@@ -25,11 +25,9 @@ import {
   RouterProvider,
 } from 'react-router-dom'
 import {Spinner} from '@instructure/ui-spinner'
-import accountGradingSettingsRoutes from '../../features/account_grading_settings/routes/accountGradingSettingsRoutes'
 import {RubricRoutes} from '../../features/rubrics/routes/rubricRoutes'
 import {NewLoginRoutes} from '../../features/new_login/routes/NewLoginRoutes'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {AUPRoutes} from '../../features/acceptable_use_policy/routes/AUPRoutes'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {queryClient} from '@instructure/platform-query'
 import {CanvasThemeProvider, getActiveCanvasTheme} from '@canvas/react'
@@ -45,7 +43,6 @@ const portalRouter = createBrowserRouter(
         path="/users/:userId/messages/:messageId"
         lazy={() => import('../../features/messages/react/MessagesRoute')}
       />
-      <Route path="/login/otp" lazy={() => import('../../features/otp_login/index')} />
       <Route
         path="/groups/:groupId/*"
         lazy={() => import('@canvas/group-navigation-selector/GroupNavigationSelectorRoute')}
@@ -63,34 +60,12 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/page_views/react/PageViewsRoute')}
       />
       <Route
-        path="/accounts/:accountId/grading_standards"
-        lazy={() => import('../../features/account_grading_standards/index')}
-      />
-      <Route
-        path="/accounts/site_admin/release_notes"
-        lazy={() => import('../../features/release_notes_edit/react/ReleaseNotesEditRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/admin_tools"
-        lazy={() => import('../../features/account_admin_tools/react/AccountAdminToolsRoute')}
-      />
-      <Route
         path="/accounts/:accountId/settings/*"
         lazy={() => import('../../features/account_settings/react/AccountSettingsRoute')}
       />
       <Route
         path="/accounts/:accountId/users/:userId"
         lazy={() => import('../../features/page_views/react/PageViewsRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/authentication_providers"
-        lazy={() =>
-          import('../../features/authentication_providers/react/AuthenticationProviderRoute')
-        }
-      />
-      <Route
-        path="/accounts"
-        lazy={() => import('../../features/account_manage/react/AccountListRoute')}
       />
       <Route
         path="/courses/:courseId/settings/*"
@@ -100,45 +75,6 @@ const portalRouter = createBrowserRouter(
         path="/courses/:courseId/search"
         lazy={() => import('../../features/search/react/SearchRoute')}
       />
-      <Route
-        path="/accounts/:accountId/sub_accounts"
-        lazy={() => import('../../features/sub_accounts/react/SubaccountRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/reports"
-        lazy={() => import('../../features/account_reports/react/AccountReportsRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/statistics"
-        lazy={() => import('../../features/account_statistics/AccountStatisticsRoute')}
-      />
-      <Route
-        path="/profile/qr_mobile_login"
-        lazy={() => import('../../features/qr_mobile_login/react/QRMobileLoginRoute')}
-      />
-      <Route
-        path="/search/all_courses"
-        lazy={() => import('../../features/all_courses/react/AllCoursesRoute')}
-      />
-
-      {ENV.FEATURES.ams_root_account_integration &&
-        [
-          '/courses/:courseId/quizzes/*',
-          '/courses/:courseId/item_banks/*',
-          '/courses/:courseId/activity_builder/*',
-          '/courses/:courseId/take/*',
-          '/courses/:courseId/reports/*',
-          '/courses/:courseId/submission-confirmation/*',
-          '/courses/:courseId/submission-screen/*',
-        ].map(path => (
-          <Route
-            key={`ams-route-${path}`}
-            path={path}
-            lazy={() => import('../../features/ams/react/AmsRoute')}
-          />
-        ))}
-
-      {accountGradingSettingsRoutes}
 
       {(window.ENV.FEATURES.instui_nav || localStorage.instui_nav_dev) &&
         ['/', '/*', '/*/*'].map(path => (
@@ -150,8 +86,6 @@ const portalRouter = createBrowserRouter(
         ))}
 
       {window.ENV.FEATURES.login_registration_ui_identity && NewLoginRoutes}
-
-      {AUPRoutes}
 
       {window.ENV.enhanced_rubrics_enabled && RubricRoutes}
 

@@ -140,18 +140,6 @@
           </a>
         </li>
       <% end %>
-      <% if @current_user && @current_user.adminable_accounts.present? %>
-        <li class="menu-item ic-app-header__menu-list-item <%= ' ic-app-header__menu-list-item--active' if active_path?('/accounts') %>">
-          <a id="global_nav_accounts_link" role="button" href="/accounts" class="ic-app-header__menu-list-link">
-            <div class="menu-item-icon-container" aria-hidden="true">
-              <%= render(partial: "shared/svg/svg_icon_accounts_new_styles", formats: [:svg]) %>
-            </div>
-            <div class="menu-item__text">
-              <%= t('Admin') %>
-            </div>
-          </a>
-        </li>
-      <% end %>
       <li class="ic-app-header__menu-list-item <%= ' ic-app-header__menu-list-item--active' if current_page?(dashboard_url) %>">
         <a id="global_nav_dashboard_link" href="<%= dashboard_url %>" class="ic-app-header__menu-list-link">
           <div class="menu-item-icon-container" aria-hidden="true">
@@ -218,40 +206,6 @@
               <%= t('History') %>
             </div>
           </a>
-        </li>
-      <% end %>
-      <% unless @current_user.nil? %>
-        <%= render(partial: 'external_tools/global_nav_menu_items') %>
-      <% end %>
-      <li class="ic-app-header__menu-list-item">
-        <%= link_to "#",  # gets overridden by JS to this anyway, and also there is a click action to slide out the help tray
-                    :id => 'global_nav_help_link',
-                    :role => 'button',
-                    :class => "ic-app-header__menu-list-link",
-                    :data => help_link_data do %>
-          <div class="menu-item-icon-container" role="presentation">
-            <% if %w{help information folder cog lifepreserver}.include? help_link_icon %>
-              <%= render(partial: "shared/svg/svg_icon_#{help_link_icon}", formats: [:svg]) %>
-            <% else # fallback for if it is not one of the expected icons we know we have %>
-              <%= svg_icon help_link_icon %>
-            <% end %>
-            <span class="menu-item__badge"></span>
-          </div>
-          <div class="menu-item__text">
-            <%= help_link_name %>
-          </div>
-        <% end %>
-      </li>
-      <% if show_career_switch? %>
-        <li class="menu-item ic-app-header__menu-list-item">
-          <%= link_to career_switch_experience_path(experience: 'career'),
-                      class: "ic-app-header__menu-list-link",
-                      method: :post do %>
-            <div class="menu-item-icon-container" aria-hidden="true">
-              <%= render partial: "shared/svg/svg_icon_arrow_end", formats: [:svg] %>
-            </div>
-            <div class="menu-item__text"><%= t('Canvas Career') %></div>
-          <% end %>
         </li>
       <% end %>
     </ul>

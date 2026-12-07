@@ -1,0 +1,13 @@
+# OpenLMS: avoid per-request SQL debug logging overhead during normal local use.
+# Override with OPENLMS_LOG_LEVEL=debug when debugging.
+common: &common
+  logger: rails
+  log_level: <%= ENV.fetch("OPENLMS_LOG_LEVEL", "warn") %>
+  log_context: false
+
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  <<: *common

@@ -1,0 +1,28 @@
+# OpenLMS: minimal local dynamic settings.
+# Disables cloud/institutional integrations (Kinesis, Consul, Datadog, Pendo,
+# Docker hosts) and loopback HTTP compression overhead.
+development: &local
+  config:
+    canvas:
+      live-events-subscription-service:
+        disabled: true
+      pandata/events:
+        enabled_for_canvas: false
+      learn_platform_global_api:
+        enabled_for_canvas: false
+      datadog-rum:
+        sample_rate_percentage: 0.0
+  private:
+    canvas:
+      enable_rack_deflation: false
+      enable_rack_brotli: false
+      auditors.yml: |
+        write_paths:
+          - active_record
+        read_path: active_record
+
+production:
+  <<: *local
+
+test:
+  <<: *local

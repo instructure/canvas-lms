@@ -1,0 +1,11 @@
+# OpenLMS: read local canvas_security secrets from config/vault_contents.yml (no Vault server).
+common: &common
+  addr: file
+  token: file
+
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  <<: *common

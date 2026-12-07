@@ -142,7 +142,7 @@ class WikiPagesController < ApplicationController
           js_env({
                    WIKI_PAGE_ID: @page.url,
                    WIKI_PAGE_UPDATED_AT: @page.updated_at.iso8601,
-                   JOURNEY_URL: CanvasCareer::Config.new(@domain_root_account).public_app_config(request).dig("hosts", "journey"),
+                   JOURNEY_URL: nil,
                  })
           js_bundle :notebook
         end

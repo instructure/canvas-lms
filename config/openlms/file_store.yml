@@ -1,7 +1,10 @@
-# OpenLMS: uploads live next to the database in the app's data folder.
+# OpenLMS: uploads live next to the database in $OPENLMS_HOME/files via the
+# tmp/openlms-files symlink (attachment_fu strips leading slashes and resolves
+# path_prefix relative to Rails.root).
 common: &common
   storage: local
-  path_prefix: <%= File.join(ENV.fetch("OPENLMS_HOME"), "files") %>
+  path_prefix: tmp/openlms-files
+
 production:
   <<: *common
 development:

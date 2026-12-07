@@ -79,7 +79,8 @@ class CalendarEvent < ApplicationRecord
   belongs_to :user
   belongs_to :parent_event, class_name: "CalendarEvent", foreign_key: :parent_calendar_event_id, inverse_of: :child_events
   has_many :child_events, -> { where.not(workflow_state: "deleted") }, class_name: "CalendarEvent", foreign_key: :parent_calendar_event_id, inverse_of: :parent_event
-  belongs_to :web_conference, autosave: true
+  def web_conference = nil
+  def web_conference=(_val); end
   belongs_to :root_account, class_name: "Account"
   has_many :attachment_associations, as: :context, inverse_of: :context
 
