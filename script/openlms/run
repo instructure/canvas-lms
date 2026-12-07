@@ -14,7 +14,12 @@ service="${1:-}"
 shift || true
 PGDATA="$OPENLMS_HOME/postgres"
 mkdir -p "$OPENLMS_HOME/logs" "$OPENLMS_HOME/redis" "$OPENLMS_HOME/files" tmp
-ln -sfn "$OPENLMS_HOME/files" tmp/openlms-files
+# postgres, redis and web start in parallel and all reach this line; `ln -sfn`
+# is unlink+symlink, so a concurrent caller can fail with "File exists" and
+# set -e would kill the service. Skip when already correct; tolerate the race.
+if [ "$(readlink tmp/openlms-files 2>/dev/null)" != "$OPENLMS_HOME/files" ]; then
+  ln -sfn "$OPENLMS_HOME/files" tmp/openlms-files 2>/dev/null || true
+fi
 
 case "$service" in
   postgres)
