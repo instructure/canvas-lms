@@ -1719,10 +1719,6 @@ class Enrollment < ApplicationRecord
   end
 
   def sync_microsoft_group
-    return if type == "StudentViewEnrollment"
-    return unless root_account.feature_enabled?(:microsoft_group_enrollments_syncing)
-    return unless root_account.settings[:microsoft_sync_enabled]
-
-    MicrosoftSync::Group.not_deleted.find_by(course_id:)&.enqueue_future_partial_sync self
+    nil
   end
 end

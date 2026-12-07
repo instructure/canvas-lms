@@ -177,16 +177,6 @@ CanvasRails::Application.routes.draw do
     get "new_page" => "wiki_pages#new", :as => :new_page
   end
 
-  concern :conferences do
-    resources :conferences do
-      match :join, via: [:get, :post]
-      match :close, via: [:get, :post]
-      get :recording
-      delete :recording, to: "conferences#delete_recording", as: :delete_recording
-      get :settings
-    end
-  end
-
   get "/courses/:course_id/gradebook2", to: redirect("/courses/%{course_id}/gradebook")
 
   # There are a lot of resources that are all scoped to the course level
@@ -419,7 +409,6 @@ CanvasRails::Application.routes.draw do
     concerns :files, :file_images, :relative_files, :folders
     concerns :groups
     concerns :pages
-    concerns :conferences
     concerns :question_banks
 
     resources :item_banks, controller: "item_banks", only: [] do
@@ -568,10 +557,6 @@ CanvasRails::Application.routes.draw do
     get "grading_schemes/default" => "grading_schemes_json#show_default_grading_scheme"
     get "grading_schemes/:id" => "grading_schemes_json#show"
 
-    get "canvas_career_validation" => "horizon#validate_course"
-    post "canvas_career_conversion" => "horizon#convert_course"
-    post "canvas_career_reversion" => "horizon#revert_course"
-
     resources :accessibility, only: [:index] do
       collection do
         # TODO: RCX-4765 - The :issues resource is deprecated. UI was removed in 70d63e25976
@@ -664,31 +649,12 @@ CanvasRails::Application.routes.draw do
     get "enrollments/:feed_code.:format" => "courses#public_feed", :as => :feeds_enrollment_format
     get "users/:feed_code" => "users#public_feed", :as => :feeds_user
     get "users/:feed_code.:format" => "users#public_feed", :as => :feeds_user_format
-    get "eportfolios/:eportfolio_id.:format" => "eportfolios#public_feed", :as => :feeds_eportfolio
     get "conversations/:feed_code" => "conversations#public_feed", :as => :feeds_conversation
     get "conversations/:feed_code.:format" => "conversations#public_feed", :as => :feeds_conversation_format
   end
 
   resources :assessment_questions do
     concerns :files
-  end
-
-  resources :eportfolios, except: :index do
-    post :reorder_categories
-    post ":eportfolio_category_id/reorder_entries" => "eportfolios#reorder_entries", :as => :reorder_entries
-    resources :categories, controller: :eportfolio_categories do
-      get "pages" => "eportfolio_categories#pages", :as => :pages
-    end
-    resources :entries, controller: :eportfolio_entries do
-      resources :page_comments, path: :comments, only: [:create, :destroy]
-      get "files/:attachment_id" => "eportfolio_entries#attachment", :as => :view_file
-      get "submissions/:submission_id" => "eportfolio_entries#submission", :as => :preview_submission
-    end
-
-    get :export, as: :export_portfolio
-    get :recent_submissions, as: :recent_submissions
-    get ":category_name" => "eportfolio_categories#show", :as => :named_category
-    get ":category_name/:entry_name" => "eportfolio_entries#show", :as => :named_category_entry
   end
 
   resources :groups do
@@ -711,7 +677,6 @@ CanvasRails::Application.routes.draw do
     end
 
     concerns :pages
-    concerns :conferences
     concerns :media
 
     resources :collaborations
@@ -736,7 +701,6 @@ CanvasRails::Application.routes.draw do
     get :admin_tools
     get :rate_limiting, controller: :rate_limiting_settings, action: :index, as: :rate_limiting
     resources :rate_limiting_settings, only: %i[index show create update destroy]
-    get :eportfolio_moderation
     get :accessibility
     get "search" => "accounts#course_user_search", :as => :course_user_search
     post "account_users" => "accounts#add_account_user", :as => :add_account_user
@@ -752,12 +716,7 @@ CanvasRails::Application.routes.draw do
         delete :remove_role
       end
     end
-    get :reports
     get "calendar_settings", action: :account_calendar_settings, as: :calendar_settings
-
-    scope(controller: :analytics_hub) do
-      get "analytics_hub", action: :show, as: :analytics_hub
-    end
 
     scope(controller: :brand_configs) do
       get "theme_editor", action: :new, as: :theme_editor
@@ -1093,7 +1052,6 @@ CanvasRails::Application.routes.draw do
     get "dashboard_cards" => "users#dashboard_cards", :as => :dashboard_dashboard_cards
     put "view" => "users#dashboard_view"
     delete "account_notifications/:id" => "users#close_notification", :as => :dashboard_close_notification
-    get "eportfolios" => "eportfolios#user_index", :as => :dashboard_eportfolios
     post "comment_session" => "services_api#start_kaltura_session", :as => :dashboard_comment_session
     delete "ignore_stream_item/:id" => "users#ignore_stream_item", :as => :dashboard_ignore_stream_item
   end
@@ -1179,32 +1137,6 @@ CanvasRails::Application.routes.draw do
 
   get "terms_of_use" => "legal_information#terms_of_use", :as => "terms_of_use_redirect"
   get "privacy_policy" => "legal_information#privacy_policy", :as => "privacy_policy_redirect"
-
-  scope(controller: :career) do
-    # Routes for course/account are explicit so that get_context works (relies on :course_id and :account_id params)
-    get "career/courses/:course_id", action: :show
-    get "career/courses/:course_id/*path", action: :show
-    get "career/accounts/:account_id", action: :show
-    get "career/accounts/:account_id/*path", action: :show
-    get "career", action: :show, as: :canvas_career
-    get "career/*path", action: :show, as: :canvas_career_path
-  end
-
-  scope(controller: :career_experience) do
-    post "career/switch_experience", action: :switch_experience
-  end
-
-  scope(controller: :smart_search) do
-    get "courses/:course_id/search", action: :show, as: :course_search
-    # TODO: Add back global search once we have a good way to handle it
-    # get "search", action: :show
-  end
-
-  scope(controller: :translation) do
-    post "courses/:course_id/translate", action: :translate, as: :translate
-    post "courses/:course_id/translate/paragraph", action: :translate_paragraph, as: :translate_paragraph
-    post "courses/:course_id/translate/feedback", action: :translation_feedback, as: :translation_feedback
-  end
 
   scope(controller: "lti/asset_processor_launch") do
     get "asset_processors/:asset_processor_id/launch", action: :launch_settings, as: :asset_processor_settings_launch
@@ -1681,13 +1613,6 @@ CanvasRails::Application.routes.draw do
       get "groups/:group_id/potential_collaborators", action: :potential_collaborators, as: "group_potential_collaborators"
     end
 
-    scope(controller: "microsoft_sync/groups") do
-      post "courses/:course_id/microsoft_sync/group", action: :create
-      get "courses/:course_id/microsoft_sync/group", action: :show
-      delete "courses/:course_id/microsoft_sync/group", action: :destroy
-      post "courses/:course_id/microsoft_sync/schedule_sync", action: :sync
-    end
-
     scope(controller: :external_tools) do
       post "/accounts/:account_id/external_tools/rce_favorites/:id", action: :mark_rce_favorite, as: :account_external_tools_mark_rce_favorite
       delete "/accounts/:account_id/external_tools/rce_favorites/:id", action: :unmark_rce_favorite, as: :account_external_tools_unmark_rce_favorite
@@ -1975,21 +1900,6 @@ CanvasRails::Application.routes.draw do
     scope(controller: :permissions_help) do
       get "permissions/groups", action: :groups
       get "permissions/:context_type/:permission/help", action: :help
-    end
-
-    scope(controller: :account_reports) do
-      get "accounts/:account_id/reports/:report", action: :index
-      get "accounts/:account_id/reports", action: :available_reports
-      get "accounts/:account_id/reports/:report/:id", action: :show, as: "account_report"
-      post "accounts/:account_id/reports/:report", action: :create, as: "account_create_report"
-      delete "accounts/:account_id/reports/:report/:id", action: :destroy
-      put "accounts/:account_id/reports/:report/:id/abort", action: :abort
-    end
-
-    scope(controller: :course_reports) do
-      get "courses/:course_id/reports/:report_type", action: :last
-      get "courses/:course_id/reports/:report_type/:id", action: :show
-      post "courses/:course_id/reports/:report_type", action: :create
     end
 
     scope(controller: :admins) do
@@ -2574,17 +2484,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/users/:id/lmgb_user_details", action: :show, as: "course_lmgb_user_details"
     end
 
-    scope(controller: :outcomes_academic_benchmark_import_api) do
-      # These can be uncommented when implemented
-      # get  "global/outcomes_import",            action: :index
-      # get  "global/outcomes_import/:id",        action: :show
-      # put  "global/outcomes_import/:id",        action: :cancel
-      # get  "global/outcomes_import/list/:guid", action: :list
-      get  "global/outcomes_import/available",  action: :available
-      post "global/outcomes_import",            action: :create
-      get  "global/outcomes_import/migration_status/:migration_id", action: :migration_status
-    end
-
     scope(controller: :group_categories) do
       resources :group_categories, except: [:index, :create]
       get "accounts/:account_id/group_categories", action: :index, as: "account_group_categories"
@@ -2634,17 +2533,6 @@ CanvasRails::Application.routes.draw do
       end
       post "accounts/:account_id/features/early_access_program", action: :accept_early_access_terms
       get "features/environment", action: :environment
-    end
-
-    scope(controller: :conferences) do
-      %w[course group].each do |context|
-        prefix = "#{context}s/:#{context}_id/conferences"
-        get prefix, action: :index, as: "#{context}_conferences"
-        post prefix.to_s, action: :create
-        post "#{prefix}/:conference_id/recording_ready", action: :recording_ready, as: "#{context}_conferences_recording_ready"
-      end
-
-      get "conferences", action: :for_user, as: "conferences"
     end
 
     scope(controller: :custom_gradebook_columns_api) do
@@ -2978,16 +2866,6 @@ CanvasRails::Application.routes.draw do
       put "courses/:course_id/blackout_dates", action: :bulk_update
     end
 
-    scope(controller: :eportfolios_api) do
-      get "users/:user_id/eportfolios", action: :index, as: :eportfolios
-      get "eportfolios/:id", action: :show
-      delete "eportfolios/:id", action: :delete
-      get "eportfolios/:eportfolio_id/pages", action: :pages, as: :eportfolio_pages
-      put "eportfolios/:eportfolio_id/moderate", action: :moderate
-      put "users/:user_id/eportfolios", action: :moderate_all
-      put "eportfolios/:eportfolio_id/restore", action: :restore
-    end
-
     scope(controller: "course_pacing/section_paces_api") do
       get "courses/:course_id/sections/:course_section_id/pace", action: :show, as: :section_pace
       post "courses/:course_id/sections/:course_section_id/paces", action: :create, as: :new_section_pace
@@ -3010,13 +2888,6 @@ CanvasRails::Application.routes.draw do
       get "courses/:course_id/pace_contexts", action: :index, as: :pace_contexts
     end
 
-    scope(controller: "smart_search") do
-      get "courses/:course_id/smartsearch", action: :search, as: :course_smart_search_query
-      get "courses/:course_id/smartsearch/log", action: :log
-      get "courses/:course_id/smartsearch/index_status", action: :index_status
-      # TODO: add account level search
-    end
-
     scope(controller: :what_if_grades_api) do
       put "submissions/:id/what_if_grades", action: :update
       put "courses/:course_id/what_if_grades/reset", action: :reset_for_student_course
@@ -3034,18 +2905,6 @@ CanvasRails::Application.routes.draw do
       delete "courses/:course_id/block_editor_templates/:id", action: :destroy
       post "courses/:course_id/block_editor_templates/:id/publish", action: :publish
       get "courses/:course_id/block_editor_templates/can_edit", action: :can_edit
-    end
-
-    scope(controller: :career_experience) do
-      get "career/enabled", action: :enabled
-      get "career/experience_summary", action: :experience_summary
-      post "career/switch_experience", action: :switch_experience
-      post "career/switch_role", action: :switch_role
-    end
-
-    scope(controller: "canvas_career/user_experiences") do
-      post "career/user_experiences", action: :create
-      delete "career/user_experiences", action: :destroy
     end
   end
 

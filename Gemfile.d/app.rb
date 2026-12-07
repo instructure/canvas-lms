@@ -28,7 +28,6 @@ gem "switchman", "~> 4.0"
 gem "guardrail", "~> 3.0"
 gem "switchman-inst-jobs", "~> 4.0"
 
-gem "academic_benchmarks", "~> 1.1", require: false
 gem "active_model_serializers", "~> 0.9.9"
 gem "addressable", "~> 2.8", require: false
 gem "authlogic", github: "binarylogic/authlogic", ref: "d155fff4672595af99cb3488d9731f1efc595049"
@@ -108,7 +107,6 @@ gem "sanitize", "~> 7.0", require: false
 gem "stackprof", github: "instructure/stackprof", branch: "switch-d3-data-to-iterative"
 gem "sentry-rails", "~> 6.0"
 gem "sentry-inst_jobs", "~> 6.0"
-gem "soap4r-ng", github: "instructure/soap4r", require: false # dependency of respondus_soap_endpoint, but we need to use an unreleased fork
 gem "syslog", "~> 0.1"
 gem "vault", "~> 0.17", require: false
 gem "vericite_api", "1.5.3"

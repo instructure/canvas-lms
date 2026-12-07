@@ -310,17 +310,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings: nil
                             })
 
-    Canvas::Plugin.register("account_reports", nil, {
-                              name: -> { t :name, "Account Reports" },
-                              description: -> { t :description, "Select account reports" },
-                              website: "http://www.instructure.com",
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/account_report_settings",
-                              settings: nil,
-                              validator: "AccountReportsValidator"
-                            })
     Canvas::Plugin.register("app_center", nil, {
                               name: -> { t :name, "App Center" },
                               description: -> { t :description, "App Center for tracking/installing external tools in Canvas" },

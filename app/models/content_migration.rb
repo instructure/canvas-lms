@@ -664,7 +664,6 @@ class ContentMigration < ApplicationRecord
       import!(data)
 
       process_master_deletions(deletions.slice("LearningOutcome", "AssignmentGroup")) if deletions
-      SmartSearch.copy_embeddings(self) if for_master_course_import?
 
       unless import_immediately?
         update_import_progress(100)

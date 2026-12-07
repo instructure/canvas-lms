@@ -61,7 +61,7 @@ function loadBundle(bundle: string): void {
   } else if (typeof pluginBundles[bundle] === 'function') {
     pluginBundles[bundle]()
   } else {
-    throw new Error("couldn't find bundle " + bundle)
+    console.debug('[openlms] skipping disabled bundle:', bundle)
   }
 }
 

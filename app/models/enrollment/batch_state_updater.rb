@@ -243,11 +243,8 @@ class Enrollment::BatchStateUpdater
     end
   end
 
-  def self.sync_microsoft_group(courses, root_account)
-    return unless root_account.feature_enabled?(:microsoft_group_enrollments_syncing)
-    return unless root_account.settings[:microsoft_sync_enabled]
-
-    MicrosoftSync::Group.not_deleted.where(course: courses).each(&:enqueue_future_sync)
+  def self.sync_microsoft_group(_courses, _root_account)
+    nil
   end
 
   # this is to be used for enrollments that just changed workflow_states but are

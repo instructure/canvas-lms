@@ -65,12 +65,8 @@ module Canvas::KafkaEvents
     nil
   end
 
-  def self.enabled_for?(root_account)
-    return false unless root_account
-
-    CanvasCareer::ExperienceResolver.career_affiliated_institution?(root_account) &&
-      root_account.feature_enabled?(:horizon_autopilot) &&
-      Account.site_admin.feature_enabled?(:enable_kafka_events)
+  def self.enabled_for?(_root_account)
+    false
   end
 
   def self.build_envelope(event_type, root_account, user, payload, occurred_at)

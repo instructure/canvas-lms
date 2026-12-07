@@ -19,7 +19,6 @@
 #
 
 class CalendarsController < ApplicationController
-  include Api::V1::Conferences
   include CalendarConferencesHelper
   include HorizonMode
 
@@ -148,9 +147,6 @@ class CalendarsController < ApplicationController
     StringifyIds.recursively_stringify_ids(@contexts_json)
     content_for_head helpers.auto_discovery_link_tag(:atom, @feed_url + ".atom", { title: t(:feed_title, "Course Calendar Atom Feed") })
     js_env(@hash) if @hash
-
-    calendar_contexts = (@contexts + [@domain_root_account]).uniq
-    add_conference_types_to_js_env(calendar_contexts)
 
     enrollment_types_tags = @current_user.participating_enrollments.pluck(:type).uniq.map { |type| "enrollment_type:#{type}" }
     InstStatsd::Statsd.distributed_increment("calendar.visit", tags: enrollment_types_tags)

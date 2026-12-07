@@ -250,7 +250,6 @@ class Course < ApplicationRecord
   has_many :external_feeds, as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :grading_standard
   has_many :grading_standards, -> { where("workflow_state<>'deleted'") }, as: :context, inverse_of: :context
-  has_many :web_conferences, -> { order(created_at: :desc) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :collaborations, -> { order(Arel.sql("collaborations.title, collaborations.created_at")) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :context_modules, -> { ordered }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :context_module_progressions, through: :context_modules
@@ -263,7 +262,6 @@ class Course < ApplicationRecord
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :content_exports, as: :context, inverse_of: :context
   has_many :epub_exports, -> { where(type: nil).order(created_at: :desc) }
-  has_many :course_reports, dependent: :destroy
 
   has_many :gradebook_filters, inverse_of: :course, dependent: :destroy
   attr_accessor :latest_epub_export
@@ -320,9 +318,6 @@ class Course < ApplicationRecord
   has_many :conditional_release_rules, inverse_of: :course, class_name: "ConditionalRelease::Rule", dependent: :destroy
   has_one :outcome_proficiency, -> { preload(:outcome_proficiency_ratings) }, as: :context, inverse_of: :context, dependent: :destroy
   has_one :outcome_calculation_method, as: :context, inverse_of: :context, dependent: :destroy
-
-  has_one :microsoft_sync_group, class_name: "MicrosoftSync::Group", dependent: :destroy, inverse_of: :course
-  has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :course
 
   has_many :comment_bank_items, inverse_of: :course
 
@@ -3600,12 +3595,6 @@ class Course < ApplicationRecord
        href: :syllabus_course_assignments_path
      },
      {
-       id: TAB_OUTCOMES,
-       label: t("#tabs.outcomes", "Outcomes"),
-       css_class: "outcomes",
-       href: :course_outcomes_path
-     },
-     {
        id: TAB_RUBRICS,
        label: t("#tabs.rubrics", "Rubrics"),
        css_class: "rubrics",
@@ -3623,24 +3612,6 @@ class Course < ApplicationRecord
        label: t("#tabs.modules", "Modules"),
        css_class: "modules",
        href: :course_context_modules_path
-     },
-     {
-       id: TAB_CONFERENCES,
-       label: WebConference.conference_tab_name,
-       css_class: "conferences",
-       href: :course_conferences_path
-     },
-     {
-       id: TAB_COLLABORATIONS,
-       label: t("#tabs.collaborations", "Collaborations"),
-       css_class: "collaborations",
-       href: :course_collaborations_path
-     },
-     {
-       id: TAB_COLLABORATIONS_NEW,
-       label: t("#tabs.collaborations", "Collaborations"),
-       css_class: "collaborations",
-       href: :course_lti_collaborations_path
      },
      {
        id: TAB_SETTINGS,
@@ -3733,16 +3704,6 @@ class Course < ApplicationRecord
                      Course.default_tabs
                    end
 
-    if SmartSearch.smart_search_available?(self)
-      default_tabs.insert(1,
-                          {
-                            id: TAB_SEARCH,
-                            label: t("IgniteAI Search"),
-                            css_class: "search",
-                            href: :course_search_path
-                          })
-    end
-
     if enable_course_paces && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
       default_tabs.insert(default_tabs.index { |t| t[:id] == TAB_MODULES } + 1, {
                             id: TAB_COURSE_PACES,
@@ -3759,20 +3720,6 @@ class Course < ApplicationRecord
                           css_class: "accessibility",
                           href: :course_accessibility_index_path
                         })
-    end
-
-    # Add AI Experiences tab before Settings if feature flag is enabled
-    # Tab is visible to all users, but functionality differs based on permissions
-    # Teachers can create/edit/delete, students can only view published experiences
-    if feature_enabled?(:ai_experiences)
-      settings_index = default_tabs.index { |t| t[:id] == TAB_SETTINGS }
-      settings_index ||= default_tabs.length
-      default_tabs.insert(settings_index, {
-                            id: TAB_AI_EXPERIENCES,
-                            label: t("#tabs.ai_experiences", "AI Experiences"),
-                            css_class: "ai_experiences",
-                            href: :course_ai_experiences_path
-                          })
     end
 
     if account.feature_enabled?(:notebook)

@@ -1,0 +1,14 @@
+# OpenLMS: minimal local file-backed secrets for CanvasSecurity::ServicesJwt (used by Rich Content Editor).
+common: &common
+  'app-canvas/data/secrets':
+    data:
+      canvas_security:
+        encryption_secret: "<%= ENV.fetch('OPENLMS_JWT_KEY', '0' * 32)[0, 32] %>"
+        signing_secret: "<%= ENV.fetch('OPENLMS_ENCRYPTION_KEY', '0' * 32)[0, 32] %>"
+
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  <<: *common

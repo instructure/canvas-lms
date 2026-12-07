@@ -50,7 +50,6 @@ class ContentZipper
     begin
       case attachment.context
       when Assignment then zip_assignment(attachment, attachment.context)
-      when Eportfolio then zip_eportfolio(attachment, attachment.context)
       when Folder then zip_base_folder(attachment, attachment.context)
       when Quizzes::Quiz then zip_quiz(attachment, attachment.context)
       end
