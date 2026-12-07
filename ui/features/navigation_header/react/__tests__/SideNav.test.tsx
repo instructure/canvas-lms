@@ -103,6 +103,16 @@ describe('SideNav', () => {
     expect(document.body).toHaveClass('primary-nav-expanded')
   })
 
+  it('should render a Faculty link to /faculty', () => {
+    render(
+      <MockedQueryClientProvider client={queryClient}>
+        <SideNav />
+      </MockedQueryClientProvider>,
+    )
+    expect(screen.getByTestId('FacultyIcon')).toBeInTheDocument()
+    expect(screen.getByText('Faculty').closest('a')).toHaveAttribute('href', '/faculty')
+  })
+
   describe('Tests Custom Logo', () => {
     beforeEach(() => {
       window.ENV.active_brand_config = {variables: {'ic-brand-header-image': 'some-url'}}

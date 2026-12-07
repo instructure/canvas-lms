@@ -60,6 +60,10 @@ import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
 
 const I18n = createI18nScope('sidenav')
 
+// Mortarboard with an AI spark; same artwork as app/views/shared/svg/_svg_icon_faculty.svg
+const FACULTY_ICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280"><path fill-rule="evenodd" d="M140,40L268,100L140,160L12,100Z M140,57.7L49.7,100L140,142.3L230.3,100Z"/><path d="M64,116V196C64,215 100,230 140,230C180,230 216,215 216,196V116H200V196C200,205 172,214 140,214C108,214 80,205 80,196V116Z"/><path d="M140,90a10,10 0 1,1 -0.01,0Z M140,94H244V106H140Z M232,100H244V178H232Z M238,172c7,0 12,5 12,12v18c0,4 -3,6 -6,6h-12c-3,0 -6,-2 -6,-6v-18c0,-7 5,-12 12,-12Z"/><path d="M48,6C52,27 57,32 78,36C57,40 52,45 48,66C44,45 39,40 18,36C39,32 44,27 48,6Z"/></svg>'
+
 const CoursesTray = React.lazy(() => import('./trays/CoursesTray'))
 const GroupsTray = React.lazy(() => import('./trays/GroupsTray'))
 const AccountsTray = React.lazy(() => import('./trays/AccountsTray'))
@@ -405,6 +409,19 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
             onClick={() => handleActiveTray('conversations')}
             selected={selectedNavItem === 'conversations'}
             data-selected={selectedNavItem === 'conversations'}
+            themeOverride={{
+              fontWeight: 400,
+            }}
+            minimized={collapseSideNav}
+          />
+          <SideNavBar.Item
+            id="faculty-tray"
+            icon={<SVGIcon src={FACULTY_ICON_SVG} data-testid="FacultyIcon" />}
+            label={I18n.t('Faculty')}
+            href="/faculty"
+            onClick={() => handleActiveTray('faculty')}
+            selected={selectedNavItem === 'faculty'}
+            data-selected={selectedNavItem === 'faculty'}
             themeOverride={{
               fontWeight: 400,
             }}

@@ -73,14 +73,15 @@ export type ActiveTray =
   | 'conversations'
   | 'courses'
   | 'dashboard'
+  | 'faculty'
   | 'groups'
   | 'help'
   | 'history'
   | 'profile'
 
-const EXTERNAL_TOOLS_REGEX = /^\/accounts\/[^\/]*\/(external_tools)/
+const EXTERNAL_TOOLS_REGEX = /^\/accounts\/[^/]*\/(external_tools)/
 const ACTIVE_ROUTE_REGEX =
-  /^\/(courses|groups|accounts|grades|calendar|conversations|profile)|^#history/
+  /^\/(courses|groups|accounts|grades|calendar|conversations|faculty|profile)|^#history/
 export function getActiveItem(): ActiveTray | '' {
   const path = window.location.pathname
   const toolId = window.location.search.split('toolId=')

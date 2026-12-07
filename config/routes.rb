@@ -1060,6 +1060,7 @@ CanvasRails::Application.routes.draw do
 
   get "calendar" => "calendars#show"
   get "calendar2" => "calendars#show"
+  get "faculty" => "faculty#show"
   get "course_sections/:course_section_id/calendar_events/:id" => "calendar_events#show", :as => :course_section_calendar_event
   get "files" => "files#index"
   get "files/folder#{full_path_glob}", controller: "files", action: "react_files", format: false, defaults: { format: "html" }
