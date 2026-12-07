@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>OpenLMS</title>
+<style>
+  :root { --bg: #0f1115; --fg: #e8eaf0; --muted: #8a90a2; --accent: #5b8cff; --err: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; -webkit-user-select: none; }
+  body { display: flex; flex-direction: column; justify-content: center; padding: 36px 40px; -webkit-app-region: drag; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #5b8cff, #8e5bff);
+    display: grid; place-items: center; font-weight: 700; font-size: 20px; color: white; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .bar { height: 3px; background: #1d212b; border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .bar > i { display: block; height: 100%; width: 30%; background: var(--accent); border-radius: 3px; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+  #status { font-weight: 500; min-height: 19px; }
+  #detail { color: var(--muted); font: 11px/1.4 ui-monospace, Menlo, monospace; margin-top: 6px; height: 32px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  body.error #status { color: var(--err); }
+  body.error .bar > i { background: var(--err); animation: none; width: 100%; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="logo">O</div>
+    <div><h1>OpenLMS</h1><div class="sub">Your courses, on your Mac</div></div>
+  </div>
+  <div class="bar"><i></i></div>
+  <div id="status">Starting…</div>
+  <div id="detail"></div>
+<script>
+  window.setStatus = (message, opts = {}) => {
+    if (opts.detail) { document.getElementById("detail").textContent = message; return; }
+    document.getElementById("status").textContent = message;
+    document.body.classList.toggle("error", !!opts.error);
+  };
+</script>
+</body>
+</html>

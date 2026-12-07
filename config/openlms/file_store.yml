@@ -1,0 +1,11 @@
+# OpenLMS: uploads live next to the database in the app's data folder.
+common: &common
+  storage: local
+  path_prefix: <%= File.join(ENV.fetch("OPENLMS_HOME"), "files") %>
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  storage: local
+  path_prefix: tmp/files

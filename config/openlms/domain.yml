@@ -1,0 +1,8 @@
+# OpenLMS only listens on the loopback interface.
+production:
+  domain: "localhost:<%= ENV.fetch("OPENLMS_WEB_PORT", "3939") %>"
+  ssl: false
+development:
+  domain: "localhost:<%= ENV.fetch("OPENLMS_WEB_PORT", "3939") %>"
+test:
+  domain: localhost

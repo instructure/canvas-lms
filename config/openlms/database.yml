@@ -1,0 +1,24 @@
+# OpenLMS: local Postgres cluster started by the desktop app / script/openlms/services
+common: &common
+  adapter: postgresql
+  host: 127.0.0.1
+  port: <%= ENV.fetch("OPENLMS_PG_PORT", "54329") %>
+  username: <%= ENV.fetch("OPENLMS_PG_USER", ENV.fetch("USER", "postgres")) %>
+  encoding: utf8
+  timeout: 5000
+  prepared_statements: false
+  use_qualified_names: true
+  shard_name: public
+  schema_search_path: "''"
+
+production:
+  <<: *common
+  database: openlms_production
+
+development:
+  <<: *common
+  database: openlms_development
+
+test:
+  <<: *common
+  database: openlms_test

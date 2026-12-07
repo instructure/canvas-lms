@@ -1,0 +1,9 @@
+common: &common
+  session_store: encrypted_cookie_store
+  expire_after: 2592000 # 30 days: it's your own laptop
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  <<: *common
