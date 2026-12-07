@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# OpenLMS: one-time (idempotent) setup of a native, single-user Canvas on macOS.
+#
+#   script/openlms/setup            # everything
+#   script/openlms/setup deps       # brew + gems + node packages only
+#   script/openlms/setup db         # database + first admin only
+#   script/openlms/setup assets     # compile js/css only
+#
+# Safe to re-run: every step checks whether it is already done.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# shellcheck source=env.sh
+source script/openlms/env.sh
+
+step="${1:-all}"
+say() { printf '\n\033[1;34m[openlms]\033[0m %s\n' "$*"; }
+
+BREW_DEPS=(ruby@3.4 postgresql@17 redis icu4c libidn libxmlsec1 shared-mime-info imagemagick libpq)
+
+setup_deps() {
+  say "Homebrew packages"
+  local missing=()
+  for f in "${BREW_DEPS[@]}"; do brew list --versions "$f" >/dev/null 2>&1 || missing+=("$f"); done
+  if [ ${#missing[@]} -gt 0 ]; then brew install "${missing[@]}"; fi
+  # postgres binaries (initdb/postgres) must be on PATH for script/openlms/run
+  export PATH="$BREW_PREFIX/opt/postgresql@17/bin:$PATH"
+
+  say "Ruby gems (vendor/bundle)"
+  gem list -i bundler -v 2.6.7 >/dev/null || gem install bundler -v 2.6.7 --no-document
+  bundle config set --local path vendor/bundle
+  bundle config set --local build.idn-ruby "--with-idn-dir=$(brew --prefix libidn)"
+  bundle _2.6.7_ check >/dev/null 2>&1 || bundle _2.6.7_ install --jobs 8
+
+  say "Yarn classic (private copy) + node packages"
+  [ -x vendor/openlms-tools/node_modules/.bin/yarn ] ||
+    npm install --prefix vendor/openlms-tools yarn@1.22.22 --no-audit --no-fund
+  export PATH="$PWD/vendor/openlms-tools/node_modules/.bin:$PATH"
+  yarn install --frozen-lockfile --network-timeout 600000
+}
+
+write_config() {
+  say "Config files ($OPENLMS_HOME)"
+  mkdir -p "$OPENLMS_HOME"/{files,logs,redis}
+  if [ ! -f "$OPENLMS_HOME/secrets.env" ]; then
+    (
+      umask 077
+      {
+        echo "export OPENLMS_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+        echo "export OPENLMS_JWT_KEY=$(openssl rand -hex 32)"
+        echo "export OPENLMS_ADMIN_PASSWORD=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24)"
+      } >"$OPENLMS_HOME/secrets.env"
+    )
+    # shellcheck disable=SC1091
+    source "$OPENLMS_HOME/secrets.env"
+  fi
+  cp config/openlms/*.yml config/
+  # db:generate_security_key reads security.yml as plain YAML (no ERB), so render it.
+  ruby -rerb -e "print ERB.new(File.read(\"config/openlms/security.yml\")).result" >config/security.yml
+  for f in dynamic_settings vault vault_contents; do
+    [ -f "config/$f.yml" ] || cp "config/$f.yml.example" "config/$f.yml"
+  done
+}
+
+wait_for_port() {
+  local port=$1 name=$2
+  for _ in $(seq 1 60); do
+    nc -z 127.0.0.1 "$port" 2>/dev/null && return 0
+    sleep 0.5
+  done
+  echo "$name did not start on port $port" >&2
+  return 1
+}
+
+STARTED_PIDS=()
+start_backing_services() {
+  if ! nc -z 127.0.0.1 "$OPENLMS_PG_PORT" 2>/dev/null; then
+    script/openlms/run postgres >>"$OPENLMS_HOME/logs/postgres.log" 2>&1 &
+    STARTED_PIDS+=($!)
+  fi
+  if ! nc -z 127.0.0.1 "$OPENLMS_REDIS_PORT" 2>/dev/null; then
+    script/openlms/run redis >>"$OPENLMS_HOME/logs/redis.log" 2>&1 &
+    STARTED_PIDS+=($!)
+  fi
+  wait_for_port "$OPENLMS_PG_PORT" postgres
+  wait_for_port "$OPENLMS_REDIS_PORT" redis
+}
+stop_backing_services() {
+  for pid in "${STARTED_PIDS[@]:-}"; do [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; done
+}
+
+setup_db() {
+  write_config
+  start_backing_services
+  trap stop_backing_services EXIT
+  local db="openlms_${RAILS_ENV}"
+  if psql -h 127.0.0.1 -p "$OPENLMS_PG_PORT" -U "$OPENLMS_PG_USER" -d "$db" -tAc \
+      "select 1 from information_schema.tables where table_name='accounts'" 2>/dev/null | grep -q 1; then
+    say "Database $db exists; running pending migrations"
+    bundle exec rake db:migrate
+  else
+    say "Creating database $db and the first admin (this takes a few minutes)"
+    bundle exec rake db:create
+    CANVAS_LMS_ADMIN_EMAIL="${OPENLMS_ADMIN_EMAIL:-you@openlms.local}" \
+    CANVAS_LMS_ADMIN_PASSWORD="$OPENLMS_ADMIN_PASSWORD" \
+    CANVAS_LMS_ACCOUNT_NAME="${OPENLMS_ACCOUNT_NAME:-OpenLMS}" \
+    CANVAS_LMS_STATS_COLLECTION=opt_out \
+      bundle exec rake db:initial_setup
+  fi
+  say "Desktop sign-in token"
+  OPENLMS_USER_NAME="${OPENLMS_USER_NAME:-$(id -F 2>/dev/null || echo You)}" \
+  OPENLMS_LOCALE="${OPENLMS_LOCALE:-$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d ' ",')}" \
+    bundle exec rails runner script/openlms/ensure_tokens.rb
+}
+
+setup_assets() {
+  write_config
+  start_backing_services # brand_configs:write reads the database
+  trap stop_backing_services EXIT
+  say "Compiling JavaScript and CSS (first run: 10-30 minutes)"
+  COMPILE_ASSETS_NPM_INSTALL=0 COMPILE_ASSETS_API_DOCS=0 COMPILE_ASSETS_STYLEGUIDE=0 \
+    bundle exec rake canvas:compile_assets
+}
+
+case "$step" in
+  deps) setup_deps ;;
+  config) write_config ;;
+  db) setup_db ;;
+  assets) setup_assets ;;
+  all)
+    setup_deps
+    setup_db
+    setup_assets
+    say "Done. Start everything with: script/openlms/start   (or open the desktop app)"
+    say "Login: ${OPENLMS_ADMIN_EMAIL:-you@openlms.local} / password in $OPENLMS_HOME/secrets.env"
+    ;;
+  *) echo "usage: script/openlms/setup [deps|config|db|assets|all]" >&2; exit 64 ;;
+esac

@@ -1,0 +1,11 @@
+# OpenLMS: per-install secrets are generated on first run into
+# $OPENLMS_HOME/secrets.env (see script/openlms/setup) and exported by env.sh.
+production: &default
+  encryption_key: <%= ENV.fetch("OPENLMS_ENCRYPTION_KEY") %>
+  jwt_encryption_keys:
+    - <%= ENV.fetch("OPENLMS_JWT_KEY") %>
+  lti_iss: "http://localhost:<%= ENV.fetch("OPENLMS_WEB_PORT", "3939") %>"
+development:
+  <<: *default
+test:
+  <<: *default

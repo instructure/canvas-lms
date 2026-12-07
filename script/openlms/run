@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# OpenLMS: run one local service in the foreground.
+#
+#   script/openlms/run postgres|redis|web|jobs
+#
+# The desktop app (desktop/) spawns each of these as a child process and
+# stops them when it quits. You can also run them by hand in separate
+# terminals, or all at once with script/openlms/start.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# shellcheck source=env.sh
+source script/openlms/env.sh
+
+service="${1:-}"
+PGDATA="$OPENLMS_HOME/postgres"
+mkdir -p "$OPENLMS_HOME/logs" "$OPENLMS_HOME/redis" "$OPENLMS_HOME/files"
+
+case "$service" in
+  postgres)
+    if [ ! -f "$PGDATA/PG_VERSION" ]; then
+      echo "[openlms] initialising database cluster in $PGDATA"
+      initdb --pgdata="$PGDATA" --username="$OPENLMS_PG_USER" --auth=trust \
+        --encoding=UTF8 --locale=C >/dev/null
+    fi
+    # TCP on loopback only; no unix socket (avoids clashing with another Postgres).
+    exec postgres -D "$PGDATA" -p "$OPENLMS_PG_PORT" \
+      -c listen_addresses=127.0.0.1 -c unix_socket_directories='' \
+      -c fsync=on -c max_connections=50
+    ;;
+  redis)
+    exec redis-server --port "$OPENLMS_REDIS_PORT" --bind 127.0.0.1 \
+      --dir "$OPENLMS_HOME/redis" --save 300 1 --appendonly no --protected-mode yes
+    ;;
+  web)
+    exec bundle exec puma -C config/puma.rb -b "tcp://127.0.0.1:$OPENLMS_WEB_PORT"
+    ;;
+  jobs)
+    exec bundle exec script/delayed_job run
+    ;;
+  *)
+    echo "usage: script/openlms/run postgres|redis|web|jobs" >&2
+    exit 64
+    ;;
+esac

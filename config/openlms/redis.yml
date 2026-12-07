@@ -1,0 +1,14 @@
+# OpenLMS: private redis on a non-default port, owned by the desktop app
+common: &common
+  url: redis://127.0.0.1:<%= ENV.fetch("OPENLMS_REDIS_PORT", "63799") %>
+  connect_timeout: 0.5
+  circuit_breaker:
+    error_threshold: 1
+    error_timeout: 2
+
+production:
+  <<: *common
+development:
+  <<: *common
+test:
+  url: redis://127.0.0.1:<%= ENV.fetch("OPENLMS_REDIS_PORT", "63799") %>/1

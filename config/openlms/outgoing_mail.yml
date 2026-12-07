@@ -1,0 +1,10 @@
+# OpenLMS is single-user and offline-first: mail is never sent.
+production: &none
+  delivery_method: "test"
+  domain: "localhost"
+  outgoing_address: "openlms@localhost"
+  default_name: "OpenLMS"
+development:
+  <<: *none
+test:
+  <<: *none
