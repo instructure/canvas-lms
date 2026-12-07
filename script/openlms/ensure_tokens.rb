@@ -33,16 +33,20 @@ user.update!(locale:, browser_locale: locale) if user.locale != locale || user.b
 root = Account.default
 root.update!(default_locale: locale) if root.default_locale.blank?
 
-def ensure_token(user, name, purpose, token_dir)
+def ensure_token(user, name, purpose, token_dir, root_account: nil)
   path = File.join(token_dir, "#{name}.token")
   if File.exist?(path)
     plain = File.read(path).strip
     existing = AccessToken.authenticate(plain)
-    return plain if existing && existing.user_id == user.id
+    if existing && existing.user_id == user.id && (root_account.nil? || existing.root_account_id == root_account.id)
+      return plain
+    end
   end
 
   user.access_tokens.where(purpose:).find_each(&:destroy)
-  token = user.access_tokens.build(purpose:, developer_key: DeveloperKey.default, workflow_state: "active")
+  attrs = { purpose:, developer_key: DeveloperKey.default, workflow_state: "active" }
+  attrs[:root_account] = root_account if root_account
+  token = user.access_tokens.build(attrs)
   token.generate_token
   token.save!
   File.write(path, token.full_token)
@@ -52,4 +56,5 @@ def ensure_token(user, name, purpose, token_dir)
 end
 
 ensure_token(user, "desktop", "OpenLMS Desktop", token_dir)
+ensure_token(user, "faculty", "OpenLMS Faculty MCP", token_dir, root_account: root)
 puts "[openlms] tokens ready in #{token_dir}"

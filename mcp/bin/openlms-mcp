@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+import { OpenLMSClient } from "../src/client.mjs";
+import { MCPServer } from "../src/server.mjs";
+import { registerFacultyCapabilities } from "../src/tools/index.mjs";
+
+const client = new OpenLMSClient();
+const server = new MCPServer({
+  name: "openlms-faculty",
+  version: "0.1.0",
+  instructions:
+    "OpenLMS Faculty MCP server. Use these tools as the AI professor/faculty to build and manage courses, syllabi, modules, lecture pages, assignments, rubrics, Classic Quizzes, calendar schedules, announcements, discussions, files, and grading in the local OpenLMS instance.",
+});
+
+registerFacultyCapabilities(server, client);
+server.startStdio();

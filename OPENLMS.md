@@ -75,3 +75,4 @@ Yarn 1, `PGGSSENCMODE=disable`, ports, secrets).
 | `config/environments/development-openlms.rb` | local Rails performance tuning (cached classes, lean middleware) |
 | `config/initializers/openlms_jobs.rb` | on-demand background job worker trigger |
 | `desktop/` | native macOS Swift/WebKit shell (`Sources/*.swift`, `scripts/install-app.sh`) |
+| `mcp/` | zero-dependency Faculty MCP server for AI agents (`mcp/bin/openlms-mcp`, see [mcp/README.md](mcp/README.md)) |
