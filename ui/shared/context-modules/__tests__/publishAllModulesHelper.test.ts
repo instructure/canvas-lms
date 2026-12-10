@@ -205,6 +205,19 @@ describe('publishAllModulesHelper', () => {
       expect(renderContextModulesPublishIcon).toHaveBeenCalledTimes(1)
       expect(renderContextModulesPublishIcon).toHaveBeenCalledWith('1', 1, published, isPublishing)
     })
+
+    it('falls back to ENV.COURSE_ID when the publish icon has no course id', () => {
+      const icon = document.querySelector('#context_module_1 .module-publish-icon') as HTMLElement
+      icon.setAttribute('data-course-id', '')
+      const oldEnv = window.ENV
+      window.ENV = {...oldEnv, COURSE_ID: '43'}
+      try {
+        updateModulePublishedState(1, true, false)
+        expect(renderContextModulesPublishIcon).toHaveBeenCalledWith('43', 1, true, false)
+      } finally {
+        window.ENV = oldEnv
+      }
+    })
   })
 
   describe('moduleIds', () => {

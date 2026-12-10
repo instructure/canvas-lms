@@ -22,6 +22,7 @@ import {
   updateModuleFileDrop,
   addEmptyModuleUI,
   removeEmptyModuleUI,
+  setModulePublishIconIds,
   type HTMLElementWithRoot,
 } from '../moduleHelpers'
 
@@ -126,6 +127,26 @@ describe('moduleHelpers', () => {
       const spy = vi.spyOn(document, 'createElement')
       updateModuleFileDrop(module)
       expect(spy).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('setModulePublishIconIds', () => {
+    it('fills the empty ids that a new module gets from the blank template', () => {
+      const module = buildModule()
+      const icon = document.createElement('div')
+      icon.className = 'module-publish-icon'
+      icon.setAttribute('data-course-id', '')
+      icon.setAttribute('data-module-id', '')
+      module.appendChild(icon)
+      setModulePublishIconIds(module, 43, 352)
+      expect(icon.getAttribute('data-course-id')).toBe('43')
+      expect(icon.getAttribute('data-module-id')).toBe('352')
+    })
+
+    it('does nothing when the module has no publish icon', () => {
+      const module = buildModule()
+      expect(() => setModulePublishIconIds(module, 43, 352)).not.toThrow()
+      expect(() => setModulePublishIconIds(undefined, 43, 352)).not.toThrow()
     })
   })
 })
