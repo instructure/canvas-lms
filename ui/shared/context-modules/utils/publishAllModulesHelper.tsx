@@ -87,7 +87,8 @@ export function updateModulePublishedState(
     `#context_module_${moduleId} .module-publish-icon`,
   ) as HTMLElement | null
   if (publishIcon) {
-    const courseId = publishIcon.getAttribute('data-course-id') as string
+    // A newly added module may still carry the blank template's empty course id
+    const courseId = publishIcon.getAttribute('data-course-id') || String(ENV.COURSE_ID ?? '')
     // Update the new state of the module then we unmount the component to render the newly changed state
     const $publishIcon = $(publishIcon)
     $publishIcon.data('published', !!published)

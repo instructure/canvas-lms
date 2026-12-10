@@ -38,6 +38,20 @@ export interface HTMLElementWithRoot extends HTMLElement {
   reactRoot?: Root
 }
 
+// Modules added on the page are cloned from a blank template whose publish icon has empty
+// data-course-id / data-module-id. Later re-renders (e.g. after editing module settings) read
+// the course id from there and would request /api/v1/courses//modules/:id, which fails.
+export function setModulePublishIconIds(
+  moduleElement: Element | undefined,
+  courseId: string | number,
+  moduleId: string | number,
+) {
+  const icon = moduleElement?.querySelector('.module-publish-icon')
+  if (!icon) return
+  icon.setAttribute('data-course-id', String(courseId))
+  icon.setAttribute('data-module-id', String(moduleId))
+}
+
 export function addModuleElement(
   data: Record<string, any>,
   $module: JQuery,
@@ -98,6 +112,7 @@ export function addModuleElement(
     }
     overrideModel(moduleItems, relockModulesDialog, view.model, view)
   }
+  setModulePublishIconIds($module[0], data.context_module.context_id, data.context_module.id)
   const isPublishing =
     document.querySelector<Element & {dataset: Record<string, string>}>(
       '#context-modules-publish-menu',
