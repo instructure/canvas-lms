@@ -171,6 +171,7 @@
 
   & a {
     color: $ic-icon-link-color;
+    text-decoration: none;
     &:hover, &:focus {
       color: $ic-icon-link-color-hover;
     }
