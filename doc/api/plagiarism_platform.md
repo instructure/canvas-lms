@@ -44,7 +44,7 @@ Canvas requires that the TP use the following restricted capabilities/services:
 To retrieve a TCP with these restricted services/capabilities first retrieve a JWT access token as described in <a href="file.jwt_access_tokens.html">JWT access tokens</a> section 1.0. These tokens are associated with a single developer key which, in turn, are associated with a single custom TCP. Include this token in the authorization header of the request to retrieve the TCP:
 
 ```
-Authorization Bearer <JWT access token>
+Authorization: Bearer <JWT access token>
 ```
 
 #### 1.2 Adding the Similarity Detection Placement
