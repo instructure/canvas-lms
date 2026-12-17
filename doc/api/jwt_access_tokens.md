@@ -58,7 +58,7 @@ curl https://<canvas>/api/lti/accounts/1/authorize \
 This token may be used in retrieving a custom TCP and registering a Tool Proxy with restricted capabilities if included in the authorization header:
 
 ```
-Authorization Bearer <JWT access_token>
+Authorization: Bearer <JWT access_token>
 ```
 
 #### 2.0 JWT Access Tokens for LTI2 APIs
