@@ -318,6 +318,66 @@ describe GradebooksController do
       expect(assigns[:courses_with_grades]).to be_nil
     end
 
+    it "renders grade_summary for a linked observer when submission comment cached_attachments is nil" do
+      assignment = @course.assignments.create!(title: "Observer Assignment")
+      attachment = attachment_model(context: assignment)
+      cached_attachment = attachment_model(context: assignment)
+      submission = assignment.grade_student(@student, grade: 10, grader: @teacher).first
+
+      comment_without_attachments = submission.add_comment(comment: "no files", author: @teacher)
+      comment_without_attachments.update_column(:cached_attachments, nil)
+
+      comment_with_uncached_attachment = submission.add_comment(
+        comment: "uncached file",
+        author: @teacher,
+        attachments: [attachment]
+      )
+      comment_with_uncached_attachment.update_column(:cached_attachments, nil)
+
+      comment_with_cached_attachment = submission.add_comment(
+        comment: "cached file",
+        author: @teacher,
+        attachments: [cached_attachment]
+      )
+
+      hidden_comment = submission.add_comment(comment: "hidden", author: @teacher, hidden: true)
+      hidden_comment.update_column(:cached_attachments, nil)
+
+      user_session(@observer)
+      get "grade_summary", params: { course_id: @course.id, id: @student.id }
+
+      expect(response).to be_successful
+      expect(response).to render_template("grade_summary")
+
+      serialized_submission = assigns[:js_env][:submissions].find { |s| s[:assignment_id] == assignment.id }
+      comments_by_id = serialized_submission[:submission_comments].index_by { |c| c["id"] }
+
+      aggregate_failures do
+        expect(comments_by_id.keys).to contain_exactly(
+          comment_without_attachments.id,
+          comment_with_uncached_attachment.id,
+          comment_with_cached_attachment.id
+        )
+        expect(comments_by_id[comment_without_attachments.id]["attachments"]).to eq []
+        expect(comments_by_id[comment_with_uncached_attachment.id]["attachments"]).to eq [
+          {
+            "id" => attachment.id,
+            "display_name" => attachment.display_name,
+            "mime_class" => attachment.mime_class,
+            "url" => file_download_url(attachment)
+          }
+        ]
+        expect(comments_by_id[comment_with_cached_attachment.id]["attachments"]).to eq [
+          {
+            "id" => cached_attachment.id,
+            "display_name" => cached_attachment.display_name,
+            "mime_class" => cached_attachment.mime_class,
+            "url" => file_download_url(cached_attachment)
+          }
+        ]
+      end
+    end
+
     it "does not allow access for a linked student" do
       user_factory(active_all: true)
       user_session(@user)

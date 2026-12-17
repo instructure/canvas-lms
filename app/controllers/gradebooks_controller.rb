@@ -141,7 +141,7 @@ class GradebooksController < ApplicationController
       json[:submission_comments] = submission.visible_submission_comments.map do |comment|
         comment_map = {
           id: comment.id,
-          attachments: comment.cached_attachments.map do |attachment|
+          attachments: (comment.cached_attachments || comment.attachments).map do |attachment|
             {
               id: attachment.id,
               display_name: attachment.display_name,
