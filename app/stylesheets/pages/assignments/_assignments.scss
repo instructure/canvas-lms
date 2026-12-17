@@ -227,6 +227,7 @@
     }
     .content {
       padding-#{direction(left)}: 5px;
+      overflow-wrap: anywhere;
       h3 {
         @include fontSize(11px);
         font-weight: bold;
